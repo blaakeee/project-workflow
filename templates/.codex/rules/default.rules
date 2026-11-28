@@ -1,0 +1,19 @@
+# Command rules for Codex. At least as strict as Claude's .claude/settings.json:
+# forbidden = never runs, prompt = asks the person first.
+# Rules match a command's leading words only, so `git push origin --force` slips past the push
+# rule here; .codex/hooks/guard_protected.py catches those anywhere in a command.
+# Test: codex execpolicy check --pretty --rules .codex/rules/default.rules -- git push --force
+
+prefix_rule(pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--no-verify"]], decision = "forbidden",
+    justification = "Never rewrite history or skip the pre-push gate", match = ["git push --force"], not_match = ["git push"])
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden", justification = "Destroys uncommitted work")
+prefix_rule(pattern = ["rm", ["-rf", "-fr"]], decision = "forbidden", justification = "Recursive delete")
+prefix_rule(pattern = ["gh", "pr", "merge"], decision = "forbidden",
+    justification = "Merge only with scripts/merge-pr.sh, which checks CI first")
+
+prefix_rule(pattern = ["git", "commit"], decision = "prompt", justification = "Commits need a go-ahead")
+prefix_rule(pattern = ["git", "push"], decision = "prompt", justification = "Pushes need a go-ahead")
+prefix_rule(pattern = ["npm", "install"], decision = "prompt", justification = "New dependencies are flagged first")
+prefix_rule(pattern = ["scripts/merge-pr.sh"], decision = "prompt", justification = "Merging may deploy")
+prefix_rule(pattern = ["gh", ["pr", "issue"], ["create", "comment", "close", "edit"]], decision = "prompt",
+    justification = "Visible on GitHub")

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs the same gate as CI before anything leaves this machine. See
+# docs/guides/BUILD_PROCESS.md § Local gates.
+#
+# Docs-only pushes skip it: nothing the gate checks can change.
+
+base_branch="{{DEFAULT_BRANCH}}"
+null_sha=0000000000000000000000000000000000000000
+changed=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$null_sha" ] && continue                  # deleting a branch
+  if [ "$remote_sha" = "$null_sha" ]; then
+    base=$(git merge-base "$local_sha" "origin/$base_branch" 2>/dev/null) || base=""
+  else
+    base=$remote_sha
+  fi
+  if [ -n "$base" ]; then
+    changed="$changed $(git diff --name-only "$base" "$local_sha")"
+  else
+    changed="$changed code"                                   # unknown base: assume code
+  fi
+done
+
+code=$(printf '%s\n' $changed | grep -v -E '\.md$|^docs/' | head -1)
+if [ -z "$code" ]; then
+  echo "pre-push: docs only, skipping verify"
+  exit 0
+fi
+
+echo "pre-push: running {{VERIFY_CMD}}"
+if ! {{VERIFY_CMD}}; then
+  echo ""
+  echo "pre-push: verify failed, so nothing was pushed. Fix it and push again."
+  exit 1
+fi

@@ -1,0 +1,28 @@
+# Runs the same gate as a local `{{VERIFY_CMD}}` on every PR and every push to
+# {{DEFAULT_BRANCH}}. The job name `verify` is what scripts/merge-pr.sh waits for; don't rename it.
+# Keep it secret-free: tests inject their dependencies rather than reaching real services.
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [{{DEFAULT_BRANCH}}]
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      # Replace with the project's toolchain setup + install step (setup-node/npm ci,
+      # setup-python/uv sync, ...).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: {{VERIFY_CMD}}

@@ -1,0 +1,19 @@
+# Runs the kit's gate, the same scripts/check.sh you run locally.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: git config --global init.defaultBranch main
+      - run: sh scripts/check.sh

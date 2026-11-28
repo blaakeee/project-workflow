@@ -1,0 +1,13 @@
+{
+  "name": "project-workflow",
+  "version": "1.0.0",
+  "description": "An engineering workflow for projects built with AI coding agents: one verify gate, merge-only-on-green, tool-enforced guardrails for Claude Code and Codex, status in issues, decisions recorded when made, and day-one operations from lessons learned the hard way.",
+  "author": {
+    "name": "blaakeee",
+    "url": "https://github.com/blaakeee"
+  },
+  "homepage": "https://github.com/blaakeee/project-workflow",
+  "repository": "https://github.com/blaakeee/project-workflow",
+  "license": "MIT",
+  "keywords": ["workflow", "guardrails", "hooks", "codex", "adr", "documentation", "ci"]
+}

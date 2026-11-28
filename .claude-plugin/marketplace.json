@@ -1,0 +1,15 @@
+{
+  "name": "project-workflow",
+  "owner": {
+    "name": "blaakeee",
+    "url": "https://github.com/blaakeee"
+  },
+  "plugins": [
+    {
+      "name": "project-workflow",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "One verify gate, merge-only-on-green, tool-enforced agent guardrails, status in issues, decisions recorded when made, day-one operations."
+    }
+  ]
+}

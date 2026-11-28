@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh issue view:*)",
+      "Read(**)", "Glob(**)", "Grep(**)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(npm install:*)",
+      "Bash(scripts/merge-pr.sh:*)",
+      "Edit(/CLAUDE.md)", "Write(/CLAUDE.md)",
+      "Edit(/AGENTS.md)", "Write(/AGENTS.md)",
+      "Edit(/.protected-paths)", "Write(/.protected-paths)",
+      "Edit(/.claude/**)", "Write(/.claude/**)",
+      "Edit(/.codex/**)", "Write(/.codex/**)",
+      "Edit(/.githooks/**)", "Write(/.githooks/**)",
+      "Edit(/scripts/merge-pr.sh)", "Write(/scripts/merge-pr.sh)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push --no-verify:*)",
+      "Bash(gh pr merge:*)",
+      "Read(.env)", "Read(.env.*)", "Read(secrets/**)"
+    ]
+  }
+}
