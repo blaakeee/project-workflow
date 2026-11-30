@@ -62,7 +62,8 @@ script both agents use), `docs/LESSONS.md` (the lessons the templates encode) an
    has entries), `docs/FEATURE_CHECKLIST.md`,
    `docs/guides/{BUILD_PROCESS,TESTING_GUIDE,DEPLOYMENT}.md`, `.githooks/pre-push`,
    `scripts/merge-pr.sh`, `scripts/setup-labels.sh`, `.github/workflows/verify.yml` (swap the
-   toolchain step for the repo's language), `.claude/settings.json` (merge permission lists),
+   toolchain step for the repo's language, pinning any new action to a full commit SHA with
+   its version in a comment; keep `permissions: contents: read`), `.github/dependabot.yml`, `.claude/settings.json` (merge permission lists),
    `.codex/hooks.json`, `.codex/rules/default.rules`, and copy the kit's
    `hooks/guard_protected.py` to `.codex/hooks/guard_protected.py`. `chmod +x` hooks and
    scripts. Create `docs/archive/` only when the first doc is archived.
@@ -81,6 +82,9 @@ script both agents use), `docs/LESSONS.md` (the lessons the templates encode) an
    from the conversation; never invent principles the user hasn't stated.
 9. **Test the guardrails.** Pipe a protected edit through the copied guard
    (`echo '{"tool_name":"apply_patch","tool_input":{"command":"*** Update File: AGENTS.md"}}' | python3 .codex/hooks/guard_protected.py codex; echo $?` → 2).
+   Tell the user plainly that the hook is a guardrail, not a security boundary: the
+   boundaries are the agent's sandbox and their own review of protected-file diffs, which
+   `scripts/merge-pr.sh` asks for at the terminal.
 10. **Run `{{VERIFY_CMD}}`** and report honestly if it fails. The gate must start green or the
     hook blocks every push.
 11. **Commit on a branch**, body saying what was installed, the kit version, and what was
@@ -96,7 +100,7 @@ no single gate, CI running something different from local, no merge gate, instru
 with uncommitted changes or no tool-enforced protection, Codex present without its hook,
 decisions living only in chat, PR threads or stray plan files, stale docs with appended
 corrections, `/health` that doesn't report the commit, no outside monitor, paid services
-without caps, fixed-interval timers against metered services, secrets in client env prefixes.
+without caps, workflows with unpinned actions or no `permissions:` block, fixed-interval timers against metered services, secrets in client env prefixes.
 
 ## Mode 3: Sync a repo to the current kit
 

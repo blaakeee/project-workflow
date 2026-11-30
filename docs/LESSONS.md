@@ -229,6 +229,9 @@ build could have run up the bill. Transcription and parsing moved behind the API
   per-path permission rules miss (`sed -i`, `>`, scripts).
 - **Guardrails fail closed.** Codex runs the action anyway if a hook crashes, so the hook
   must refuse on any error. Keep it where the agent can't edit it.
+- **A guardrail isn't a boundary.** A hook that reads command text stops ordinary mistakes,
+  not an agent working around it (a path in a variable, a script written then run). Put the
+  real check where the agent can't reach: a person approving protected-file diffs at merge.
 - **Test the guardrail like code.** Feed it sample inputs and check that a protected edit is
   actually refused. The first version crashed on the Mac's system Python, which would have
   failed open.
@@ -249,3 +252,5 @@ rule: its sandbox let it write any repo file without asking.
 - [ ] Destructive commands (`--force`, `reset --hard`, `rm -rf`, direct merges) gated for every agent
 - [ ] Agent config folders committed, so changes show in diffs
 - [ ] Tested: ask each agent to edit a protected file and watch it refused
+- [ ] Merges that change protected files need a person, not just a green check
+- [ ] CI: read-only `GITHUB_TOKEN` by default, actions pinned to commit SHAs

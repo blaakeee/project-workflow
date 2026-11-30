@@ -1,13 +1,33 @@
 # Command rules for Codex. At least as strict as Claude's .claude/settings.json:
 # forbidden = never runs, prompt = asks the person first.
-# Rules match a command's leading words only, so `git push origin --force` slips past the push
-# rule here; .codex/hooks/guard_protected.py catches those anywhere in a command.
+#
+# Rules match a command's leading words only, with no wildcards, so they can't list every
+# spelling (`git -C dir push -f`, `git push origin +main`, `sh -c '...'`). Three layers cover
+# that, none of them a security boundary on its own:
+#   1. the forbidden rules below catch the usual spellings outright;
+#   2. every `git push` and `git commit` still matches a prompt rule, so a person sees it;
+#   3. .codex/hooks/guard_protected.py reads each command's words, in any order, and refuses.
 # Test: codex execpolicy check --pretty --rules .codex/rules/default.rules -- git push --force
 
-prefix_rule(pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--no-verify"]], decision = "forbidden",
-    justification = "Never rewrite history or skip the pre-push gate", match = ["git push --force"], not_match = ["git push"])
+prefix_rule(pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--force-if-includes", "--no-verify", "--mirror"]],
+    decision = "forbidden", justification = "Never rewrite history or skip the pre-push gate",
+    match = ["git push --force"], not_match = ["git push"])
+prefix_rule(pattern = ["git", "push", ["origin", "-u", "--set-upstream"],
+    ["--force", "-f", "--force-with-lease", "--force-if-includes", "--no-verify", "--mirror"]],
+    decision = "forbidden", justification = "Never rewrite history or skip the pre-push gate",
+    match = ["git push origin --force"], not_match = ["git push origin main"])
+prefix_rule(pattern = ["git", "push", "origin", ["main", "master", "HEAD"],
+    ["--force", "-f", "--force-with-lease", "--force-if-includes", "--no-verify"]],
+    decision = "forbidden", justification = "Never rewrite history or skip the pre-push gate",
+    match = ["git push origin main -f"], not_match = ["git push origin main"])
+prefix_rule(pattern = ["git", "commit", ["--no-verify", "-n"]], decision = "forbidden",
+    justification = "Never skip the commit hooks")
 prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden", justification = "Destroys uncommitted work")
-prefix_rule(pattern = ["rm", ["-rf", "-fr"]], decision = "forbidden", justification = "Recursive delete")
+prefix_rule(pattern = ["rm", ["-rf", "-fr", "-Rf", "-fR"]], decision = "forbidden", justification = "Recursive delete")
+prefix_rule(pattern = ["rm", ["-r", "-R", "--recursive"], ["-f", "--force"]], decision = "forbidden",
+    justification = "Recursive delete")
+prefix_rule(pattern = ["rm", ["-f", "--force"], ["-r", "-R", "--recursive"]], decision = "forbidden",
+    justification = "Recursive delete")
 prefix_rule(pattern = ["gh", "pr", "merge"], decision = "forbidden",
     justification = "Merge only with scripts/merge-pr.sh, which checks CI first")
 

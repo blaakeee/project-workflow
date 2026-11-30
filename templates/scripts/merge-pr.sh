@@ -34,4 +34,37 @@ while :; do
 done
 
 echo "merge-pr: $check passed on #$pr"
+
+# The agent guard reads command text, so it can be talked around; this is the check it can't
+# be. A PR that changes instruction files or guards merges only when a person, at a terminal,
+# has read that part of the diff. Agents' shells have no terminal, so they stop here.
+extras=$(grep -v '^[[:space:]]*#' .protected-paths 2>/dev/null | sed 's#^/*##; s#/*$##; /^[[:space:]]*$/d')
+is_protected() {
+  case "$1" in
+    CLAUDE.md|*/CLAUDE.md|AGENTS.md|*/AGENTS.md|AGENTS.override.md|*/AGENTS.override.md) return 0 ;;
+    .protected-paths|scripts/merge-pr.sh|.claude/*|.codex/*|.githooks/*) return 0 ;;
+  esac
+  for e in $extras; do
+    case "$1" in "$e"|"$e"/*) return 0 ;; esac
+  done
+  return 1
+}
+files=$(gh pr diff "$pr" --name-only) || { echo "merge-pr: couldn't list #$pr's files; not merging" >&2; exit 1; }
+protected=""
+for f in $files; do
+  is_protected "$f" && protected="$protected$f
+"
+done
+if [ -n "$protected" ]; then
+  echo "merge-pr: #$pr changes protected files:"
+  printf '%s' "$protected" | sed 's/^/  /'
+  if [ ! -t 0 ]; then
+    echo "merge-pr: a person must review these and run this script in their own terminal" >&2
+    exit 1
+  fi
+  printf 'Review them with: gh pr diff %s -- <file>. Type "merge" to continue: ' "$pr"
+  read -r answer
+  [ "$answer" = "merge" ] || { echo "merge-pr: not merging" >&2; exit 1; }
+fi
+
 gh pr merge "$pr" --merge
