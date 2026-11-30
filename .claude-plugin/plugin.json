@@ -1,6 +1,6 @@
 {
   "name": "project-workflow",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An engineering workflow for projects built with AI coding agents: one verify gate, merge-only-on-green, tool-enforced guardrails for Claude Code and Codex, status in issues, decisions recorded when made, and day-one operations from lessons learned the hard way.",
   "author": {
     "name": "blaakeee",

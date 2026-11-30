@@ -31,7 +31,7 @@ running check is only a warning. Two local gates replace it:
 | Gate | What it does | Set up by |
 |---|---|---|
 | `.githooks/pre-push` | Runs the gate before every push; refuses the push if it fails | `git config core.hooksPath .githooks` (put it in the `prepare` script) |
-| `scripts/merge-pr.sh <n>` | Waits for the PR's `verify` check; merges only on pass | — |
+| `scripts/merge-pr.sh <n>` | Waits for the PR's `verify` check; merges only on pass. A PR that changes protected files (AGENTS.md § protected) also needs a person to type `merge` at a terminal, so an agent can't merge it | — |
 
 - **Merge through `scripts/merge-pr.sh`**, never `gh pr merge` or the web button. Docs-only
   PRs included.

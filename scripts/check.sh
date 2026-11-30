@@ -21,6 +21,14 @@ find . -name '*.sh' -not -path './.git/*' -o -name 'pre-push' -not -path './.git
   sh -n "$f" || fail "bad shell: $f"
 done
 
+echo "check: workflows pin actions to SHAs and set token permissions"
+for f in .github/workflows/*.yml templates/.github/workflows/*.yml; do
+  if grep -nE '^\s*-?\s*uses:' "$f" | grep -vE 'uses:\s*[^@[:space:]]+@[0-9a-f]{40}(\s|$)'; then
+    fail "$f: action not pinned to a full commit SHA"
+  fi
+  grep -qE '^permissions:' "$f" || fail "$f: no top-level permissions block"
+done
+
 echo "check: versions agree"
 v_plugin=$(python3 -c "import json; print(json.load(open('.claude-plugin/plugin.json'))['version'])")
 v_market=$(python3 -c "import json; print(json.load(open('.claude-plugin/marketplace.json'))['plugins'][0]['version'])")

@@ -35,7 +35,7 @@ something that runs.** That means a lint rule, a test, a hook, a gate or an issu
 | **Skill: `project-workflow`** | *Set up* a repo from the templates (filling placeholders from what it finds), *audit* a repo against the principles, or *sync* a repo to the latest kit with a per-file diff you approve |
 | **Skill: `record-decision`** | Records product/architecture decisions (ADRs) to the project's Decision Log, in Notion or in-repo, and engineering patterns (ENG entries) to `ENG_DECISIONS.md`, in the session they're made |
 | **Skill: `record-lesson`** | Records a cross-project lesson in [`docs/LESSONS.md`](docs/LESSONS.md) *and* folds its day-one checklist into the templates, so the next project starts with the fix |
-| **Hook: guard** | Before every file edit and shell command, in every repo: asks before an agent touches its own instruction files or merge gates, or runs a force push, `reset --hard`, `rm -rf` or a direct merge. Fails closed. [Tested](tests/test_guard.py) |
+| **Hook: guard** | Before every file edit and shell command, in every repo: asks before an agent touches its own instruction files or merge gates, or runs a force push, `reset --hard`, `rm -rf` or a direct merge. Fails closed. A guardrail, not a security boundary (see below). [Tested](tests/test_guard.py) |
 | **Hook: session start** | Warns when instruction files have uncommitted changes (they're already in force), and when a repo was set up from an older kit version |
 | **Templates** | `AGENTS.md` rulebook (shared by Claude and Codex), `CLAUDE.md`, CI workflow, pre-push hook, merge script, label setup, Codex hook and rules, and docs for build, testing, deployment, ENG decisions, feature checklist and the doc catalog |
 | **[`user/CLAUDE.md`](user/CLAUDE.md)** | A template for personal preferences that apply in every project (`~/.claude/CLAUDE.md`) |
@@ -67,9 +67,19 @@ something that runs.** That means a lint rule, a test, a hook, a gate or an issu
 | Every edit and shell command | this plugin's `PreToolUse` hook → **asks** | `.codex/hooks.json` → the same script → **refuses** |
 | Command prefixes | `deny` rules | `.codex/rules/default.rules` |
 
+| Merge | `scripts/merge-pr.sh`: a PR that touches protected files needs a person at a terminal | same |
+
 One script ([`hooks/guard_protected.py`](hooks/guard_protected.py)) serves both agents, so
 their lists can't drift apart. It only protects paths inside the current repo, and a project
 can add its own in `.protected-paths`.
+
+**These are guardrails, not a security boundary.** The hook reads command text, by word
+and by pattern, so it catches `git -C dir push -f` and `sh -c '…'` but not a path hidden in a
+shell variable or a script written in one step and run in the next. The Codex copy lives in
+`.codex/`, which a determined agent could edit once past it. It stops the ordinary mistake;
+the boundaries are the agent's sandbox and a person reviewing protected-file diffs, which
+`merge-pr.sh` enforces. CI templates use a read-only `GITHUB_TOKEN` and SHA-pinned actions,
+kept current by Dependabot.
 
 ## Install
 

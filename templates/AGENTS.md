@@ -1,4 +1,4 @@
-<!-- project-workflow v1.0.0. Shared rulebook for every coding agent: Codex reads this file,
+<!-- project-workflow v1.1.0. Shared rulebook for every coding agent: Codex reads this file,
      Claude Code reads it through `@AGENTS.md` in CLAUDE.md. Replace every {{…}} placeholder.
      Delete OPTIONAL blocks that don't apply; don't leave them half-true. -->
 
@@ -15,8 +15,10 @@ approval in the current conversation. Show the proposed diff and wait, even when
 here requires the update. Approval covers only that diff. If you can't get approval, leave
 the file unchanged and put the proposed change in your final message.
 
-A hook enforces this for each agent (Claude asks, Codex is refused). See
-[ENG_DECISIONS.md](docs/architecture/ENG_DECISIONS.md) § Agent guardrails.
+A hook enforces this for each agent (Claude asks, Codex is refused), and
+`scripts/merge-pr.sh` won't merge a change to these files without a person at a terminal.
+The hook reads command text, so it is a guardrail, not a wall: don't look for ways around
+it. See [ENG_DECISIONS.md](docs/architecture/ENG_DECISIONS.md) § Agent guardrails.
 
 **Uncommitted edits count.** Agents load these files from disk, so a change nobody reviewed is
 already in force. At the start of a session, run `git status` on them and tell the user if

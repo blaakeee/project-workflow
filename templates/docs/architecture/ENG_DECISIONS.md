@@ -42,10 +42,20 @@ merges, skipping hooks) need a person's go-ahead.
 | Per-path | `ask` rules in `.claude/settings.json` | none (no per-file ask) |
 | Every edit and shell command | project-workflow plugin hook: asks | `.codex/hooks.json` → `.codex/hooks/guard_protected.py`: refuses |
 | Command prefixes | `deny` in `.claude/settings.json` | `.codex/rules/default.rules` |
+| Merge | `scripts/merge-pr.sh`: a PR touching protected files needs a person at a terminal | same |
 
 ### Rationale
 Each layer puts a rule change in front of a person before it's made. The secondary agent
 gets the same or stricter limits, never looser.
+
+The hook and the rules are guardrails, not a security boundary. They read command text, so
+shell indirection (a variable holding a path, an encoded payload, a script written and then
+run) can get past them, and the Codex copy of the hook lives in `.codex/`, which an agent
+that got past it could edit. They stop the ordinary mistake. The boundaries are the agent's
+sandbox and a person reading the protected-file diff before `scripts/merge-pr.sh` merges it.
+
+CI follows the same idea: workflows get a read-only `GITHUB_TOKEN` (`permissions:
+contents: read`) and pin every action to a full commit SHA, kept current by Dependabot.
 
 ### Consequences
 Updating a rule takes an explicit approval in conversation. Rule changes made any other way

@@ -93,6 +93,25 @@ class GuardTest(unittest.TestCase):
         for c in ("git push", "git push -u origin feat/x", "rm build.log", "git reset HEAD file"):
             self.assertAllowed(self.bash(c))
 
+    def test_destructive_commands_any_option_order(self) -> None:
+        for c in ("git -C ../other push --force", "git push origin +main", "git push -uf origin main",
+                  "git push origin main --force-if-includes", "git push --force-with-lease=main:abc",
+                  "git push --mirror", "git -c core.hooksPath=/dev/null push", "git commit -nm x",
+                  "git -c core.hookspath= commit -m x", "rm -r -f build", "rm -Rf build",
+                  "rm --recursive --force build", "/usr/bin/git push -f", "env X=1 git push -f",
+                  "git status && git push -f", "git status\ngit push -f", "sh -c 'git push -f'",
+                  "bash -lc \"rm -r -f build\"", "gh pr --repo o/r merge 12",
+                  "gh api -X PUT repos/o/r/pulls/12/merge"):
+            self.assertRefused(self.bash(c))
+        for c in ("git -C ../other push", "git push origin main:main", "git commit -am 'fix: n things'",
+                  "git log -n 5 --format=%H", "rm -r build", "rm -f build.log", "git -c color.ui=false push",
+                  "gh pr view 12", "gh api repos/o/r/pulls/12", "git status; ls -f"):
+            self.assertAllowed(self.bash(c))
+
+    def test_unbalanced_quotes_still_checked(self) -> None:
+        self.assertRefused(self.bash("git push --force 'oops"))
+        self.assertAllowed(self.bash("echo 'oops"))
+
     # Codex patches
     def test_codex_patch(self) -> None:
         patch = "*** Begin Patch\n*** Update File: AGENTS.md\n@@\n-a\n+b\n*** End Patch"

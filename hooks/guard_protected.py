@@ -21,12 +21,19 @@ an agent's own memory under ~/.claude is not caught.
 Reads the hook's JSON on stdin: tool_name, cwd, and tool_input.command (Codex: the patch text
 for apply_patch, the shell command for Bash) or tool_input.file_path (Claude's Edit/Write).
 Fails closed: Codex runs the tool anyway when a hook crashes, so any error refuses.
+
+A guardrail, not a security boundary. It stops the commands an agent writes in the ordinary
+course of work, but it reads command text: a shell variable (`f=CLAUDE.md; echo > "$f"`),
+an encoded payload or a script written in one step and run in the next can get past it. The
+boundaries are the agent's sandbox and a person reviewing the diff before it merges
+(scripts/merge-pr.sh refuses to merge protected-file changes without a person at a terminal).
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -49,6 +56,106 @@ FORBIDDEN_SHELL = [
     (re.compile(r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f|\brm\s+-[a-zA-Z]*f[a-zA-Z]*r"), "rm -rf"),
     (re.compile(r"\bgh\s+pr\s+merge\b"), "merging outside scripts/merge-pr.sh"),
 ]
+
+PUSH_FORCE_LONG = {"--force", "--force-with-lease", "--force-if-includes", "--no-verify", "--mirror"}
+GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+SEPARATORS = {";", "&", "&&", "|", "||", "(", ")", "\n"}
+
+
+def _long(tok: str) -> str:
+    return tok.split("=", 1)[0]
+
+
+def _short_flags(args: list[str]) -> set[str]:
+    """Letters from short-option clusters: `-uf` -> {u, f}."""
+    return {c for a in args if a.startswith("-") and not a.startswith("--") for c in a[1:]}
+
+
+def _segments(command: str) -> list[list[str]]:
+    """Split a command line into simple commands' word lists. Best effort: on a quoting error
+    fall back to whitespace, since the regexes still run on the raw text."""
+    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        tokens = command.split()
+    segments, current = [], []
+    for tok in tokens:
+        if tok in SEPARATORS or set(tok) <= set(";&|()"):
+            if current:
+                segments.append(current)
+            current = []
+        else:
+            current.append(tok)
+    if current:
+        segments.append(current)
+    return segments
+
+
+def _git_reason(args: list[str]) -> str | None:
+    """`args` follows the `git` word. Global options may come before the subcommand."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        opt = _long(args[i])
+        value = None
+        if opt in GIT_OPTS_WITH_VALUE:
+            if "=" in args[i]:
+                value = args[i].split("=", 1)[1]
+            elif i + 1 < len(args):
+                value = args[i + 1]
+                i += 1
+        if opt == "-c" and value and value.lower().startswith("core.hookspath"):
+            return "running git with its hooks redirected"
+        i += 1
+    if i >= len(args):
+        return None
+    sub, rest = args[i], args[i + 1:]
+    longs = {_long(a) for a in rest if a.startswith("--")}
+    shorts = _short_flags(rest)
+    if sub == "push":
+        if longs & PUSH_FORCE_LONG or "f" in shorts or any(a.startswith("+") for a in rest):
+            return "force or unverified push"
+    elif sub == "commit":
+        if "--no-verify" in longs or "n" in shorts:
+            return "commit skipping hooks"
+    elif sub == "reset":
+        if "--hard" in longs:
+            return "git reset --hard"
+    return None
+
+
+def _structural_reason(command: str, depth: int = 0) -> str | None:
+    """Catches what the regexes miss by reading words, not text: `git -C dir push -f`,
+    `git push origin +main`, `git commit -n`, `rm -r -f`, and the same inside `sh -c '...'`."""
+    if depth > 3:
+        return None
+    for words in _segments(command):
+        names = [os.path.basename(w) for w in words]
+        for i, name in enumerate(names):
+            if name == "git":
+                reason = _git_reason(words[i + 1:])
+                if reason:
+                    return reason
+            elif name == "rm":
+                rest = words[i + 1:]
+                shorts, longs = _short_flags(rest), {a for a in rest if a.startswith("--")}
+                if (shorts & {"r", "R"} or "--recursive" in longs) and ("f" in shorts or "--force" in longs):
+                    return "rm -rf"
+            elif name == "gh":
+                plain = [w for w in words[i + 1:] if not w.startswith("-")]
+                if plain[:1] == ["pr"] and "merge" in plain[1:3]:  # gh pr [--repo o/r] merge
+                    return "merging outside scripts/merge-pr.sh"
+                if plain[:1] == ["api"] and any(re.search(r"pulls/\d+/merge\b", w) for w in plain):
+                    return "merging outside scripts/merge-pr.sh"
+        # Quoted strings may be commands themselves: sh -c '...', eval "...", ssh host '...'.
+        for w in words:
+            if " " in w:
+                reason = _structural_reason(w, depth + 1)
+                if reason:
+                    return reason
+    return None
+
 
 PATCH_PATH = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", re.M)
 
@@ -117,6 +224,9 @@ def reason_for(tool: str, tool_input: dict, root: str, cwd: str) -> str | None:
         for pattern, what in FORBIDDEN_SHELL:
             if pattern.search(command):
                 return f"{what} needs a person's go-ahead"
+        what = _structural_reason(command)
+        if what:
+            return f"{what} needs a person's go-ahead"
         if shell_pattern(extras).search(command) and WRITES.search(command):
             return "this command could change a protected file"
     return None

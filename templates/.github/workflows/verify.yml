@@ -8,6 +8,10 @@ on:
   push:
     branches: [{{DEFAULT_BRANCH}}]
 
+# Read-only token: verify needs nothing else, and a step added later must ask for more here.
+permissions:
+  contents: read
+
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
@@ -17,10 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      # Actions are pinned to full commit SHAs (a tag can be moved to other code);
+      # .github/dependabot.yml proposes updates. Bump the SHA and comment together.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       # Replace with the project's toolchain setup + install step (setup-node/npm ci,
       # setup-python/uv sync, ...).
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
