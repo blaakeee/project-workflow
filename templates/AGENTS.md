@@ -1,4 +1,4 @@
-<!-- project-workflow v1.1.0. Shared rulebook for every coding agent: Codex reads this file,
+<!-- project-workflow v1.1.1. Shared rulebook for every coding agent: Codex reads this file,
      Claude Code reads it through `@AGENTS.md` in CLAUDE.md. Replace every {{…}} placeholder.
      Delete OPTIONAL blocks that don't apply; don't leave them half-true. -->
 
