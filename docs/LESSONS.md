@@ -227,8 +227,9 @@ build could have run up the bill. Transcription and parsing moved behind the API
 
 - **Use hooks.** A pre-tool-use hook sees every file edit *and* every shell command, which
   per-path permission rules miss (`sed -i`, `>`, scripts).
-- **Guardrails fail closed.** Codex runs the action anyway if a hook crashes, so the hook
-  must refuse on any error. Keep it where the agent can't edit it.
+- **Guardrails fail closed.** Both agents can run the action anyway if a hook crashes, so the
+  hook must refuse on any error. A script can't refuse if it never starts (missing file or
+  Python), so end the hook command in `|| exit 2`. Keep it where the agent can't edit it.
 - **A guardrail isn't a boundary.** A hook that reads command text stops ordinary mistakes,
   not an agent working around it (a path in a variable, a script written then run). Put the
   real check where the agent can't reach: a person approving protected-file diffs at merge.

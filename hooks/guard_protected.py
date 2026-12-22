@@ -20,7 +20,8 @@ an agent's own memory under ~/.claude is not caught.
 
 Reads the hook's JSON on stdin: tool_name, cwd, and tool_input.command (Codex: the patch text
 for apply_patch, the shell command for Bash) or tool_input.file_path (Claude's Edit/Write).
-Fails closed: Codex runs the tool anyway when a hook crashes, so any error refuses.
+Fails closed: an agent can run the tool anyway when a hook crashes, so any error refuses. The
+hook commands end in `|| exit 2` for the case this script can't catch: not starting at all.
 
 A guardrail, not a security boundary. It stops the commands an agent writes in the ordinary
 course of work, but it reads command text: a shell variable (`f=CLAUDE.md; echo > "$f"`),

@@ -126,5 +126,30 @@ class GuardTest(unittest.TestCase):
             self.assertEqual(code, 2)
 
 
+class HookCommandTest(unittest.TestCase):
+    """The script can't refuse if it never starts, so the hook commands have to."""
+
+    ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+
+    def command(self, path: str) -> str:
+        with open(os.path.join(self.ROOT, path)) as f:
+            return json.load(f)["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+
+    def run_hook(self, command: str, plugin_root: str) -> int:
+        event = json.dumps({"tool_name": "Bash", "cwd": self.ROOT, "tool_input": {"command": "ls"}})
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=plugin_root)
+        return subprocess.run(command, shell=True, input=event, capture_output=True, text=True,
+                              cwd=self.ROOT, env=env).returncode
+
+    def test_claude_hook_runs_and_refuses_when_script_is_missing(self) -> None:
+        command = self.command("hooks/hooks.json")
+        self.assertEqual(self.run_hook(command, self.ROOT), 0)
+        self.assertEqual(self.run_hook(command, "/nowhere"), 2)
+
+    def test_codex_hook_refuses_when_script_is_missing(self) -> None:
+        # This repo has no .codex/hooks/, so the template's command can't find its script.
+        self.assertEqual(self.run_hook(self.command("templates/.codex/hooks.json"), self.ROOT), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
