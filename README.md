@@ -22,8 +22,8 @@ Coding agents are fast, literal and forgetful. Three things kept going wrong:
    to an instruction file steers every later session before anyone has reviewed it.
 2. **Status documents rotted, and agents built from them.** A markdown roadmap listed
    shipped work as unstarted and marked as done an endpoint that never existed.
-3. **Operations were "for later".** The API was down for a week and nobody noticed for four
-   days; a once-a-minute timer had burned through the database's free compute.
+3. **Operations were "for later".** A once-a-minute timer burned through the database's free
+   compute, which resulted in downtime the hosting dashboard didn't show.
 
 The workflow's answer is the same each time: **move the rule out of prose and into
 something that runs.** That means a lint rule, a test, a hook, a gate or an issue label.
