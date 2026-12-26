@@ -39,11 +39,10 @@ typing. Numbers are allocation order. New lessons are added with the `record-les
 - **Fail loudly, then recover by yourself.** When something can't start, retry with
   exponential backoff and a cap. Never crash-loop, and never sit quietly looking healthy.
 
-**What happened.** The API was down for over a week and nobody noticed for four days. A
-once-a-minute background check kept the serverless database awake, so the free plan's
-monthly compute ran out. The database refused every connection and the container restarted
-5,588 times. The host showed it as running the whole time. Monitoring had been parked as a
-"for later" problem.
+**What happened.** A once-a-minute background check kept the serverless database awake, so the
+free plan's monthly compute ran out. The database refused every connection and the container
+kept restarting, which resulted in downtime. The host still showed it as running. Monitoring
+had been parked as a "for later" problem.
 
 **Day one**
 
