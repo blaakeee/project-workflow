@@ -1,4 +1,4 @@
-<!-- project-workflow v1.1.1. Shared rulebook for every coding agent: Codex reads this file,
+<!-- project-workflow v1.2.0. Shared rulebook for every coding agent: Codex reads this file,
      Claude Code reads it through `@AGENTS.md` in CLAUDE.md. Replace every {{…}} placeholder.
      Delete OPTIONAL blocks that don't apply; don't leave them half-true. -->
 
@@ -182,6 +182,17 @@ skips.
 - One topic, one doc. If two docs cover the same thing, merge them.
 - Change history is `git log`, not a markdown file.
 - Credentials: `docs/guides/DEPLOYMENT.md` records **where** each secret lives, never a value.
+
+## Debugging and verification
+
+- **Root cause first.** Reproduce a bug and state its cause before changing code. Try one fix
+  at a time. After three failed fixes, stop and ask.
+- **Prove bug fixes.** Where a test can cover it, write one that fails before the fix and
+  passes after. Otherwise, say how you checked it.
+- **Evidence before "done".** Run `{{VERIFY_CMD}}` after the last code change and report the
+  result. Say what you couldn't check, especially anything that needs {{REAL_ENVIRONMENT}}.
+- **Check review comments.** Confirm each finding against the code before acting on it. Push
+  back on wrong ones, and don't add unused features.
 
 ## Testing
 
